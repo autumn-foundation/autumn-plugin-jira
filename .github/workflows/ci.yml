@@ -157,11 +157,12 @@ jobs:
         with:
           toolchain: 1.97.0
       - uses: Swatinem/rust-cache@v2
-      # autumn-jira, the fake and the camel crate keep Rust 1.89. autumn-web
-      # 0.10 and autumn-harvest 0.10 need Rust 1.97, so the plugin and the
-      # harvest crate need it too.
+      # autumn-jira and the fake keep Rust 1.89. camel 0.72 needs Rust 1.96,
+      # so the camel crate needs it too. autumn-web 0.11 and autumn-harvest
+      # 0.11 need Rust 1.97, so the plugin and the harvest crate need it too.
+      # The 1.97 step checks the camel crate.
       - name: MSRV 1.89 (core crates)
-        run: cargo +1.89.0 check --all-targets --all-features --locked -p autumn-jira -p autumn-jira-fake -p autumn-jira-camel
+        run: cargo +1.89.0 check --all-targets --all-features --locked -p autumn-jira -p autumn-jira-fake
       - name: MSRV 1.97 (workspace)
         run: cargo +1.97.0 check --workspace --all-targets --all-features --locked
 

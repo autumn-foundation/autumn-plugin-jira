@@ -31,21 +31,21 @@ autumn-plugin-jira = { path = "../../crates/autumn-plugin-jira", features = ["te
 autumn-jira-harvest = { path = "../../crates/autumn-jira-harvest" }
 autumn-jira-camel = { path = "../../crates/autumn-jira-camel" }
 # The ecosystem. Keep one version of each in the lock (CI job `deps`).
-san-mateo = "0.1"
-autumn-plugin-san-mateo = "0.4"
-san-mateo-harvest = "0.4"
-san-mateo-camel = "0.1"
-# harvest-camel 0.5 uses camel 0.57 and autumn-harvest 0.11.
-harvest-camel = "0.5.0"
+san-mateo = "0.2"
+autumn-plugin-san-mateo = "0.5"
+san-mateo-harvest = "0.5"
+san-mateo-camel = "0.2"
+# harvest-camel 0.6 uses camel 0.72 and autumn-harvest 0.11.
+harvest-camel = "0.6.0"
 # The macros expand to `::autumn_harvest::...`. Do not rename this dependency.
 autumn-harvest = "0.11.0"
 autumn-harvest-plugin = { version = "0.11.0", features = ["connectors"] }
 autumn-web = "0.11"
-camel-api = "0.57"
-camel-builder = "0.57"
-camel-component-api = "0.57"
-camel-component-direct = "0.57"
-camel-core = "0.57"
+camel-api = "0.72"
+camel-builder = "0.72"
+camel-component-api = "0.72"
+camel-component-direct = "0.72"
+camel-core = "0.72"
 # Others.
 # San Mateo credentials hold chrono times. autumn-harvest 0.11 no longer
 # re-exports chrono.
