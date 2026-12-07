@@ -1,4 +1,4 @@
-//! A rust-camel 0.57 `jira:` producer component.
+//! A rust-camel 0.72 `jira:` producer component.
 //!
 //! A route sends an exchange to `jira:<operation>?<options>`. The producer
 //! calls the Jira Cloud client of `autumn-jira` and writes the result into

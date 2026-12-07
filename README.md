@@ -39,7 +39,7 @@ flowchart LR
 | [`autumn-jira`](crates/autumn-jira) | The client: strict ids, issues, transitions, comments, JQL search, ADF, typed errors, webhook types, the verified retry core. API token auth or San Mateo auth. |
 | [`autumn-plugin-jira`](crates/autumn-plugin-jira) | The autumn-web 0.11 plugin: the `[jira]` config, the `JiraService` extractor, the `jira` health indicator, the webhook route. |
 | [`autumn-jira-harvest`](crates/autumn-jira-harvest) | autumn-harvest 0.11 activities, the durable wait `await_issue_status`, and the webhook-to-signal bridge. |
-| [`autumn-jira-camel`](crates/autumn-jira-camel) | The rust-camel 0.57 `jira:` producer component. |
+| [`autumn-jira-camel`](crates/autumn-jira-camel) | The rust-camel 0.72 `jira:` producer component. |
 | [`autumn-jira-fake`](crates/autumn-jira-fake) | `FakeJira`: a stateful in-memory Jira Cloud with faults, a workflow and signed webhooks. It does not depend on `autumn-jira`. |
 
 Each crate depends on `autumn-jira` only. The plugin, harvest and camel
@@ -51,7 +51,7 @@ Add the plugin:
 
 ```toml
 [dependencies]
-autumn-plugin-jira = "0.3"
+autumn-plugin-jira = "0.4"
 autumn-web = "0.11"
 ```
 
