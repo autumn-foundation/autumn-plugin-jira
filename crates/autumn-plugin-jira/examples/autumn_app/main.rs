@@ -33,7 +33,7 @@
 //! same secret, and keep `excludeBody: false`. Webhooks are at least once:
 //! a sink can get the same delivery again, so make it idempotent.
 //!
-//! `scripts/smoke-autumn-example.sh` boots this app in the dev and prod
+//! `cargo xtask smoke-autumn-app` boots this app in the dev and prod
 //! profiles and checks it. The tests below run the same routes and the
 //! `[jira]` section of the same `autumn.toml` in `TestApp`.
 
