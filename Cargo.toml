@@ -5,6 +5,7 @@ members = [
     "crates/autumn-plugin-jira",
     "crates/autumn-jira-harvest",
     "crates/autumn-jira-camel",
+    "xtask",
 ]
 # The ecosystem example is its own workspace. See ADR 0008.
 exclude = ["examples/ecosystem"]

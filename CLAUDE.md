@@ -25,20 +25,30 @@ a comment short.
 
 ## Commands
 
+CI runs each gate through `cargo xtask <task>` (`xtask/src/repo.rs`). `cargo xtask list` shows the commands. `cargo xtask ci` runs all CI tasks in order. A new CI step is a task plus one `run: cargo xtask <task>` line. Do not put logic in the YAML.
+
 ```bash
-git config core.hooksPath .githooks   # pre-commit: fmt, clippy, test
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo test --workspace --all-features --locked
-cargo llvm-cov --workspace --all-features --json --summary-only --output-path cov.json
-python3 scripts/coverage-gate.py cov.json 85
-verus verus/policy.rs
+git config core.hooksPath .githooks   # pre-commit: cargo xtask pre-commit
+cargo xtask fmt
+cargo xtask clippy
+JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask test
+JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask coverage   # cov.json, 85% per crate
+cargo xtask verus
+cargo xtask smoke-autumn-app            # boots autumn_app in dev and prod
+cargo xtask deps                        # one version of each shared crate
+cargo xtask ci                          # each CI task, in order
 # The separate workspace: the root commands do not see it.
-cargo fmt --manifest-path examples/ecosystem/Cargo.toml --check
-cargo clippy --locked --manifest-path examples/ecosystem/Cargo.toml --all-targets -- -D warnings
-JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo test --locked --manifest-path examples/ecosystem/Cargo.toml
-DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo run --locked --manifest-path examples/ecosystem/Cargo.toml
-cargo +1.97.0 check --locked --manifest-path examples/ecosystem/Cargo.toml --all-targets
+cargo xtask ecosystem-lock
+cargo xtask ecosystem-one-version
+cargo xtask ecosystem-fmt
+cargo xtask ecosystem-clippy
+JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask ecosystem-test
+DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask ecosystem
+cargo xtask ecosystem-compose           # starts Postgres with Docker Compose when DATABASE_URL is not set
+cargo xtask ecosystem-msrv
+# After a change to a crate of this workspace, update the example lock:
+cargo update --manifest-path examples/ecosystem/Cargo.toml -p autumn-jira \
+  -p autumn-plugin-jira -p autumn-jira-harvest -p autumn-jira-camel -p autumn-jira-fake
 ```
 
 ## Rules

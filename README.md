@@ -611,8 +611,8 @@ main workspace must not have (ADR 0008). Run it with Postgres:
 ```sh
 DATABASE_URL=postgres://jira:jira@localhost/jira_test \
   cargo run --locked --manifest-path examples/ecosystem/Cargo.toml
-# Or let the script start Postgres 16 with Docker Compose:
-bash scripts/run-ecosystem.sh
+# Or start Postgres 16 with Docker Compose first:
+cargo xtask ecosystem-compose
 ```
 
 See [`examples/ecosystem/README.md`](examples/ecosystem/README.md) for the
@@ -698,7 +698,7 @@ detail holds a token, an `Authorization` value or a body.
 | Example | Crate | Shows | Needs | Run |
 |---|---|---|---|---|
 | [`embedded`](crates/autumn-jira/examples/embedded.rs) | `autumn-jira` | The API token client on `FakeJira`: projects, create, edit, search pages, transition with resolution, comment, idempotent create after a lost reply, delete. | nothing | `cargo run --locked -p autumn-jira --example embedded` |
-| [`autumn_app`](crates/autumn-plugin-jira/examples/autumn_app/main.rs) | `autumn-plugin-jira` | An autumn app with `GET /issues/{key}` and a log sink. `scripts/smoke-autumn-example.sh` boots it in dev and prod and posts a signed webhook. | the folder of its `autumn.toml` and a webhook secret | `AUTUMN_MANIFEST_DIR=crates/autumn-plugin-jira/examples/autumn_app JIRA_WEBHOOK_SECRET="$(openssl rand -hex 32)" cargo run --locked -p autumn-plugin-jira --features testing --example autumn_app` |
+| [`autumn_app`](crates/autumn-plugin-jira/examples/autumn_app/main.rs) | `autumn-plugin-jira` | An autumn app with `GET /issues/{key}` and a log sink. `cargo xtask smoke-autumn-app` boots it in dev and prod and posts a signed webhook. | the folder of its `autumn.toml` and a webhook secret | `AUTUMN_MANIFEST_DIR=crates/autumn-plugin-jira/examples/autumn_app JIRA_WEBHOOK_SECRET="$(openssl rand -hex 32)" cargo run --locked -p autumn-plugin-jira --features testing --example autumn_app` |
 | [`harvest_workflow`](crates/autumn-jira-harvest/examples/harvest_workflow.rs) | `autumn-jira-harvest` | A Postgres worker: the lifecycle recipe resolves by webhook, and a watched issue resolves by poll. | Postgres | `DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo run --locked -p autumn-jira-harvest --example harvest_workflow` |
 | [`camel_route`](crates/autumn-jira-camel/examples/camel_route.rs) | `autumn-jira-camel` | `direct:in` to `jira:createIssue` to `jira:transitionToStatus`, with the out headers. | nothing | `cargo run --locked -p autumn-jira-camel --example camel_route` |
 | [`ecosystem`](examples/ecosystem) | all | Alert to ticket to resolution with San Mateo, harvest, camel and autumn. A separate workspace. | Postgres | `DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo run --locked --manifest-path examples/ecosystem/Cargo.toml` |
@@ -709,20 +709,24 @@ wrong. CI runs each one. Each has a failure test.
 ## Development
 
 ```sh
-git config core.hooksPath .githooks   # pre-commit: fmt, clippy, test
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test \
-  cargo test --workspace --all-features --locked
-cargo llvm-cov --workspace --all-features --json --summary-only --output-path cov.json
-python3 scripts/coverage-gate.py cov.json 85
-verus verus/policy.rs
+git config core.hooksPath .githooks   # pre-commit: cargo xtask pre-commit
+cargo xtask fmt
+cargo xtask clippy
+JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask test
+JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask coverage   # cov.json, 85% per crate
+cargo xtask verus
+cargo xtask smoke-autumn-app            # boots autumn_app in dev and prod
+cargo xtask deps                        # one version of each shared crate
+cargo xtask ci                          # each CI task, in order
 # The separate workspace: the root commands do not see it.
-cargo fmt --manifest-path examples/ecosystem/Cargo.toml --check
-cargo clippy --locked --manifest-path examples/ecosystem/Cargo.toml --all-targets -- -D warnings
-JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test \
-  cargo test --locked --manifest-path examples/ecosystem/Cargo.toml
-cargo +1.97.0 check --locked --manifest-path examples/ecosystem/Cargo.toml --all-targets
+cargo xtask ecosystem-lock
+cargo xtask ecosystem-one-version
+cargo xtask ecosystem-fmt
+cargo xtask ecosystem-clippy
+JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask ecosystem-test
+DATABASE_URL=postgres://jira:jira@localhost/jira_test cargo xtask ecosystem
+cargo xtask ecosystem-compose           # starts Postgres with Docker Compose when DATABASE_URL is not set
+cargo xtask ecosystem-msrv
 # After a change to a crate of this workspace, update the example lock:
 cargo update --manifest-path examples/ecosystem/Cargo.toml -p autumn-jira \
   -p autumn-plugin-jira -p autumn-jira-harvest -p autumn-jira-camel -p autumn-jira-fake

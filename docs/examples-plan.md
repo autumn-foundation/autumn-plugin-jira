@@ -159,8 +159,8 @@ Rules for each example (EX8 checks them by text):
   a `ReqwestTransport` and the plugin reads `JIRA_EMAIL` and
   `JIRA_API_TOKEN` (plan V34). The example needs the `testing` feature
   (`required-features`).
-- **How it runs in CI:** the `examples` job runs `bash
-  scripts/smoke-autumn-example.sh`. The script builds the binary and boots
+- **How it runs in CI:** the `examples` job runs `cargo xtask
+  smoke-autumn-app`. The task builds the binary and boots
   it in the dev and prod profiles. It checks `GET /issues/OPS-1` (200), an
   unknown issue (404) and a bad key (400). It sends a signed POST with an
   openssl HMAC (200), the same POST again (409) and a bad signature (401).
@@ -241,7 +241,7 @@ Rules for each example (EX8 checks them by text):
   with the fix command, the one-version check, fmt, clippy `-D warnings`,
   `cargo test --locked`, `cargo run --locked`, and `cargo +1.89.0 check
   --locked --all-targets`.
-  `timeout-minutes: 45`. Locally: `bash scripts/run-ecosystem.sh` starts
+  `timeout-minutes: 45`. Locally: `cargo xtask ecosystem-compose` starts
   Postgres with `compose.yaml` when needed.
 - **Check and failure tests:** `#[cfg(test)]` modules in
   `examples/ecosystem/src/tests.rs`. EX5: `happy_path_timeline_is_exact`.

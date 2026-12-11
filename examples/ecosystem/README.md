@@ -22,8 +22,8 @@ service, and no run opens a port.
 DATABASE_URL=postgres://jira:jira@localhost/jira_test \
   cargo run --locked --manifest-path examples/ecosystem/Cargo.toml
 
-# Or let the script start Postgres 16 with Docker Compose:
-bash scripts/run-ecosystem.sh
+# Or start Postgres 16 with Docker Compose first:
+cargo xtask ecosystem-compose
 
 # The tests (EX5, EX6, EX7). They skip without a database, but not in CI.
 JIRA_TEST_DATABASE_URL=postgres://jira:jira@localhost/jira_test \

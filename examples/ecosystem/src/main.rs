@@ -28,7 +28,7 @@
 //! DATABASE_URL=postgres://jira:jira@localhost/jira_test \
 //!   cargo run --locked --manifest-path examples/ecosystem/Cargo.toml
 //! # or, with Docker for Postgres:
-//! bash scripts/run-ecosystem.sh
+//! cargo xtask ecosystem-compose
 //! ```
 
 #![allow(
@@ -922,7 +922,7 @@ fn install_crypto_provider() {
 fn main() -> ExitCode {
     install_crypto_provider();
     let Some(url) = std::env::var("DATABASE_URL").ok().filter(|u| !u.is_empty()) else {
-        eprintln!("set DATABASE_URL to a Postgres URL, or run scripts/run-ecosystem.sh");
+        eprintln!("set DATABASE_URL to a Postgres URL, or run `cargo xtask ecosystem-compose`");
         return ExitCode::FAILURE;
     };
     let runtime = match tokio::runtime::Builder::new_multi_thread()

@@ -9,7 +9,8 @@
 //! - The source checks read code only. A comment or a string that names
 //!   `RUN_TIMEOUT`, `fn check(` or `expect_err(` does not count.
 //! - The CI checks read the `run:` scripts of the steps only. A step `name:`
-//!   or a step with an `if:` does not count as a run.
+//!   or a step with an `if:` does not count as a run. A `cargo xtask <task>`
+//!   run counts as the cargo commands of that task in `xtask/src/repo.rs`.
 //! - The README command of an example has each env var that it needs.
 //! - A README snippet that says "From the <name> example" holds only lines
 //!   of that example.
@@ -62,8 +63,8 @@ const EXAMPLES: &[Example] = &[
         manifest: "crates/autumn-plugin-jira/Cargo.toml",
         target: "[[example]]",
         sources: &["crates/autumn-plugin-jira/examples/autumn_app"],
-        // The smoke script builds the example and boots it in dev and prod.
-        ci: &["bash scripts/smoke-autumn-example.sh"],
+        // The smoke task builds the example and boots it in dev and prod.
+        ci: &["cargo xtask smoke-autumn-app"],
         readme: "cargo run --locked -p autumn-plugin-jira --features testing --example autumn_app",
         // autumn reads `autumn.toml` from `AUTUMN_MANIFEST_DIR`. Without
         // it, the app has no webhook endpoint and the boot fails.
@@ -113,7 +114,7 @@ const EXAMPLES: &[Example] = &[
 const COPIED_FILES: &[&str] = &[
     "crates/autumn-plugin-jira/examples/autumn_app/autumn.toml",
     "crates/autumn-plugin-jira/examples/autumn_app/autumn-prod.toml",
-    "scripts/smoke-autumn-example.sh",
+    "xtask/src/repo/smoke.rs",
 ];
 
 /// The crates of this repository. The ecosystem example uses each by path.
@@ -508,6 +509,53 @@ mod wired {
         out
     }
 
+    /// The cargo commands of the task `task` in the text of
+    /// `xtask/src/repo.rs`: each `Step::Cargo` of the task, as a user types
+    /// it.
+    pub fn task_commands(repo: &str, task: &str) -> Vec<String> {
+        let text = repo.split_whitespace().collect::<Vec<_>>().join(" ");
+        let Some(at) = text.find(&format!("name: \"{task}\",")) else {
+            return Vec::new();
+        };
+        let body = &text[at..];
+        let body = &body[..body.find("Task {").unwrap_or(body.len())];
+        let mut out = Vec::new();
+        let mut rest = body;
+        while let Some(i) = rest.find("Step::Cargo(&[") {
+            let args = &rest[i + "Step::Cargo(&[".len()..];
+            let end = args.find(']').unwrap_or(args.len());
+            let words: Vec<&str> = args[..end]
+                .split(',')
+                .map(|a| a.trim().trim_matches('"'))
+                .filter(|a| !a.is_empty())
+                .collect();
+            out.push(format!("cargo {}", words.join(" ")));
+            rest = &args[end..];
+        }
+        out
+    }
+
+    /// The steps with each `cargo xtask <task>` run line followed by the
+    /// cargo commands of the task.
+    pub fn expand(steps: &[Step], repo: &str) -> Vec<Step> {
+        steps
+            .iter()
+            .map(|s| {
+                let mut run = s.run.clone();
+                for line in &s.run {
+                    if let Some(task) = line.strip_prefix("cargo xtask ") {
+                        run.extend(task_commands(repo, task.trim()));
+                    }
+                }
+                Step {
+                    job: s.job.clone(),
+                    cond: s.cond.clone(),
+                    run,
+                }
+            })
+            .collect()
+    }
+
     // --- The docs --------------------------------------------------------
 
     /// The README rules of one example: a table row, and a line with the
@@ -608,7 +656,12 @@ mod wired {
         steps.iter().flat_map(|s| s.run.iter()).find_map(|l| {
             let at = l.find("Cargo.lock is out of date. Run: ")?;
             let rest = &l[at + "Cargo.lock is out of date. Run: ".len()..];
-            Some(rest.trim_end_matches('"').trim().to_owned())
+            Some(
+                rest.trim_end_matches(';')
+                    .trim_end_matches('"')
+                    .trim()
+                    .to_owned(),
+            )
         })
     }
 
@@ -717,6 +770,32 @@ mod self_tests {
     }
 
     #[test]
+    fn an_xtask_run_counts_as_the_commands_of_its_task() {
+        let ci = "jobs:\n  examples:\n    steps:\n\
+                  \x20     - run: cargo xtask example-a\n\
+                  \x20     - if: false\n\
+                  \x20       run: cargo xtask example-b\n";
+        let repo = "Task { name: \"example-a\", about: \"A.\",\n\
+                    steps: &[Step::Cargo(&[\n \"run\",\n \"--example\",\n \"a\",\n])], },\n\
+                    Task { name: \"example-b\", about: \"B.\",\n\
+                    steps: &[Step::Cargo(&[\"run\", \"--example\", \"b\"])], },\n";
+        assert_eq!(
+            wired::task_commands(repo, "example-a"),
+            ["cargo run --example a"]
+        );
+        assert_eq!(wired::task_commands(repo, "example-c"), NONE);
+        let steps = wired::expand(&wired::steps(ci), repo);
+        assert_eq!(
+            wired::ci_violations("x", &["cargo run --example a"], &steps),
+            NONE
+        );
+        let found = wired::ci_violations("x", &["cargo run --example b"], &steps);
+        assert_eq!(found.len(), 1, "an `if:` step is not a run: {found:?}");
+        let found = wired::ci_violations("x", &["cargo run --example c"], &steps);
+        assert_eq!(found.len(), 1, "{found:?}");
+    }
+
+    #[test]
     fn a_readme_command_needs_its_env_vars() {
         let command = "cargo run --example app";
         let bad = "| [`app`](x) | ... | `cargo run --example app` |\n";
@@ -799,7 +878,7 @@ mod self_tests {
 #[test]
 fn each_example_is_wired() {
     let ci = read(".github/workflows/ci.yml");
-    let steps = wired::steps(&ci);
+    let steps = wired::expand(&wired::steps(&ci), &read("xtask/src/repo.rs"));
     let readme = read("README.md");
     let mut problems = Vec::new();
     for ex in EXAMPLES {
@@ -837,10 +916,12 @@ fn each_example_is_wired() {
     {
         problems.push("a CI step must not hide a failure".to_owned());
     }
-    // The smoke script runs the same example as the README command.
-    let smoke = read("scripts/smoke-autumn-example.sh");
-    if !smoke.contains("-p autumn-plugin-jira --features testing --example autumn_app") {
-        problems.push("scripts/smoke-autumn-example.sh does not build autumn_app".to_owned());
+    // The smoke task runs the same example as the README command.
+    let smoke: String = read("xtask/src/repo/smoke.rs").split_whitespace().collect();
+    if !smoke
+        .contains(r#""-p","autumn-plugin-jira","--features","testing","--example","autumn_app","#)
+    {
+        problems.push("xtask/src/repo/smoke.rs does not build autumn_app".to_owned());
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
@@ -854,7 +935,17 @@ fn readme_snippets_copy_their_examples() {
 
 #[test]
 fn docs_give_the_ci_commands_of_the_separate_workspace() {
-    let steps = wired::steps(&read(".github/workflows/ci.yml"));
+    let mut steps = wired::steps(&read(".github/workflows/ci.yml"));
+    // The lock check of the ecosystem job is an xtask task. Its error
+    // gives the fix command.
+    steps.push(wired::Step {
+        job: String::new(),
+        cond: None,
+        run: read("xtask/src/repo/checks.rs")
+            .lines()
+            .map(str::to_owned)
+            .collect(),
+    });
     let mut found = Vec::new();
     for doc in COMMAND_DOCS {
         found.extend(wired::command_doc_violations(

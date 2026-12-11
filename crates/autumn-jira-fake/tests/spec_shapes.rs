@@ -1,5 +1,5 @@
 //! Each fake reply uses only the keys and the JSON types of its spec
-//! schema (AC23). `scripts/extract-jira-schemas.py` writes the fixture from
+//! schema (AC23). `cargo xtask spec-shapes` writes the fixture from
 //! the Jira Cloud REST v3 `OpenAPI` spec.
 
 #![allow(

@@ -989,7 +989,9 @@ mod check {
     }
 
     /// AC39: a `cargo update` changes the lock, so a later step of the same
-    /// job runs `scripts/one-version.sh` on the same manifest. The step has
+    /// job runs `scripts/one-version.sh` on the same manifest. CI runs
+    /// each update through a `cargo xtask` task, so `xtask_update_violations`
+    /// checks the tasks too. The step has
     /// no `if`, so it runs after each update.
     pub fn update_violations(ci: &str) -> Vec<String> {
         let scripts = run_scripts(ci);
@@ -1017,6 +1019,31 @@ mod check {
                         script.job
                     ));
                 }
+            }
+        }
+        out
+    }
+
+    /// AC39 for the `cargo xtask` tasks: each task of `xtask/src/repo.rs`
+    /// with a `cargo update` step also runs the one-version check of the
+    /// same lock.
+    pub fn xtask_update_violations(repo: &str) -> Vec<String> {
+        let text = repo.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut out = Vec::new();
+        for task in text.split("Task {").skip(1) {
+            if !task.contains("Step::Cargo(&[\"update\"") {
+                continue;
+            }
+            let name = task.split('"').nth(1).unwrap_or("?");
+            let check = if task.contains("examples/ecosystem/Cargo.toml") {
+                "checks::one_version_ecosystem)"
+            } else {
+                "checks::one_version)"
+            };
+            if !task.contains(check) {
+                out.push(format!(
+                    "xtask task {name}: no `{check}` after `cargo update`"
+                ));
             }
         }
         out
@@ -2708,8 +2735,25 @@ fn adr_files_exist_sees_a_gap() {
 // --- AC39: a weekly update gets the one-version check --------------------
 
 #[test]
+fn an_xtask_update_needs_the_one_version_check() {
+    let good = "Task { name: \"latest-deps\", steps: &[Step::Cargo(&[\"update\"]), \
+                Step::Run(\"one-version\", checks::one_version)], },\n\
+                Task { name: \"eco\", steps: &[Step::Cargo(&[\n\"update\",\n\
+                \"--manifest-path\", \"examples/ecosystem/Cargo.toml\"]), \
+                Step::Run(\"v\", checks::one_version_ecosystem)], },\n";
+    assert_eq!(check::xtask_update_violations(good), Vec::<String>::new());
+    let bad = "Task { name: \"eco\", steps: &[Step::Cargo(&[\"update\", \
+               \"--manifest-path\", \"examples/ecosystem/Cargo.toml\"]), \
+               Step::Run(\"v\", checks::one_version)], },\n\
+               Task { name: \"root\", steps: &[Step::Cargo(&[\"update\"])], },\n";
+    assert_eq!(check::xtask_update_violations(bad).len(), 2);
+}
+
+#[test]
 fn weekly_updates_get_the_one_version_check() {
     let found = check::update_violations(&read(".github/workflows/ci.yml"));
+    assert!(found.is_empty(), "{}", found.join("\n"));
+    let found = check::xtask_update_violations(&read("xtask/src/repo.rs"));
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 

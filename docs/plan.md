@@ -259,11 +259,10 @@ autumn-plugin-jira/
   clippy.toml                 # allow-unwrap-in-tests, allow-expect-in-tests (san-mateo copy)
   CLAUDE.md  README.md  LICENSE
   verus/policy.rs             # spec and proofs for crates/autumn-jira/src/policy.rs
-  scripts/
-    smoke-autumn-example.sh   # boots the autumn_app binary (dev and prod), signed POST, SIGTERM
-    coverage-gate.py          # per-crate src line coverage >= 85 from llvm-cov JSON
-    extract-jira-schemas.py   # spec -> crates/autumn-jira-fake/tests/fixtures/schemas.json
-    run-ecosystem.sh          # starts Postgres with compose when needed, runs the example
+  xtask/                      # `cargo xtask <task>`: each CI step (ADR on CI through xtask)
+    src/repo/smoke.rs         # boots the autumn_app binary (dev and prod), signed POST, SIGTERM
+    src/repo/checks.rs        # per-crate coverage gate, one-version and lock checks, ecosystem run
+    src/repo/shapes.rs        # spec -> crates/autumn-jira-fake/tests/fixtures/schemas.json
   docs/
     plan.md  examples-plan.md  ac-evidence.md
     adr/0001..0008-*.md
@@ -1310,7 +1309,7 @@ pub fn sign(secret: &[u8], body: &[u8]) -> String;
 
 ### 5.3 Spec shape check
 
-`scripts/extract-jira-schemas.py` reads `swagger-v3.json` and writes
+`cargo xtask spec-shapes` reads `swagger-v3.json` and writes
 `crates/autumn-jira-fake/tests/fixtures/schemas.json`: for the response
 schemas (`IssueBean`, `CreatedIssue`, `SearchAndReconcileResults`,
 `PageOfComments`, `Comment`, `Transitions`, `PageBeanProject`, `Project`,
@@ -2732,7 +2731,7 @@ Workflow `incident_flow(input: AlertInput) -> IncidentOutput` lives in
   `JIRA_EXAMPLE_TIME_FACTOR`) still bounds a setup or a stop that hangs.
 - `main` reads `DATABASE_URL` (non-empty), prints the timeline, exits
   non-zero on a failed check.
-- `compose.yaml` (Postgres 16) and `scripts/run-ecosystem.sh` (R10).
+- `compose.yaml` (Postgres 16) and `cargo xtask ecosystem-compose` (R10).
 - `examples/ecosystem/README.md`: a walkthrough with the sequence diagram and
   one code callout per timeline line.
 - Tests: `#[cfg(test)]` modules; DB from `JIRA_TEST_DATABASE_URL`; skip
@@ -2809,14 +2808,16 @@ Rules:
 
 ## 14. CI jobs (`.github/workflows/ci.yml`)
 
+Each step runs one `cargo xtask <task>` (`xtask/src/repo.rs`). The table gives the commands of the tasks.
+
 | Job | Steps |
 |---|---|
-| `lint` | `cargo fmt --all --check`; `cargo fmt --manifest-path examples/ecosystem/Cargo.toml --check`; `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked`; `shellcheck scripts/*.sh`. |
-| `test` (V53: test and coverage in one job) | Postgres 16 service (`jira/jira/jira_test`); env `JIRA_TEST_DATABASE_URL`, `DATABASE_URL`, `JIRA_EXAMPLE_TIME_FACTOR=3`; `cargo llvm-cov --workspace --all-targets --all-features --json --summary-only --output-path cov.json --ignore-filename-regex '(/tests/\|/examples/)'`; `python3 scripts/coverage-gate.py cov.json 85` (each of the five crates, `src/` lines, B20); `cargo test --workspace --doc --all-features`; weekly and manual runs: `cargo update` first, and the spec shape step (re-extract `schemas.json`, `git diff --exit-code`); after the update step, `bash scripts/one-version.sh Cargo.toml`. |
-| `examples` | Postgres 16; `cargo run --locked -p autumn-jira --example embedded`; `bash scripts/smoke-autumn-example.sh`; `cargo run --locked -p autumn-jira-harvest --example harvest_workflow` (once, then two at once); `cargo run --locked -p autumn-jira-camel --example camel_route`. |
+| `lint` | `cargo fmt --all --check`; `cargo fmt --manifest-path examples/ecosystem/Cargo.toml --check`; `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked`; `cargo xtask self-check` (the xtask crate and its CI guards). |
+| `test` (V53: test and coverage in one job) | Postgres 16 service (`jira/jira/jira_test`); env `JIRA_TEST_DATABASE_URL`, `DATABASE_URL`, `JIRA_EXAMPLE_TIME_FACTOR=3`; `cargo llvm-cov --workspace --all-targets --all-features --json --summary-only --output-path cov.json --ignore-filename-regex '(/tests/\|/examples/)'`; the coverage gate of `cargo xtask coverage` (each of the five crates, `src/` lines, B20); `cargo test --workspace --doc --all-features`; weekly and manual runs: `cargo update` first, and the spec shape step (re-extract `schemas.json`, `git diff --exit-code`); after the update step, `bash scripts/one-version.sh Cargo.toml`. |
+| `examples` | Postgres 16; `cargo run --locked -p autumn-jira --example embedded`; `cargo xtask smoke-autumn-app`; `cargo run --locked -p autumn-jira-harvest --example harvest_workflow` (once, then two at once); `cargo run --locked -p autumn-jira-camel --example camel_route`. |
 | `msrv` | toolchain 1.89.0; `cargo +1.89.0 check --workspace --all-targets --all-features --locked`. |
 | `verus` | The san-mateo job, copied: pinned `VERUS_REV`, build from source, cache `target-verus`, `VERUS_Z3_PATH`; `verus verus/policy.rs`. |
-| `deps` | `bash scripts/one-version.sh Cargo.toml examples/ecosystem/Cargo.toml`: the `cargo tree --locked -e normal -d` one-version check for `autumn-web`, `san-mateo`, `autumn-harvest`, `camel-api`, `camel-core`, `camel-component-api`; root lock without `harvest-camel`, `autumn-harvest-plugin`, `pq-src`, `libsqlite3-sys`. |
+| `deps` | `cargo xtask deps`: the `cargo tree --locked -e normal -d` one-version check for `autumn-web`, `san-mateo`, `autumn-harvest`, `camel-api`, `camel-core`, `camel-component-api`; root lock without `harvest-camel`, `autumn-harvest-plugin`, `pq-src`, `libsqlite3-sys`. |
 | `example-ecosystem` | Postgres 16; toolchains 1.89.0 and 1.99.0; lock check (`cargo metadata --locked`, with the hint `cargo update --manifest-path examples/ecosystem/Cargo.toml -p autumn-jira -p autumn-plugin-jira -p autumn-jira-harvest -p autumn-jira-camel -p autumn-jira-fake`); fmt; clippy `-D warnings`; `cargo test --locked --manifest-path examples/ecosystem/Cargo.toml`; `cargo run --locked --manifest-path examples/ecosystem/Cargo.toml`; one-version check (`bash scripts/one-version.sh`, after the lock check and the weekly update); `cargo +1.89.0 check --locked --all-targets`. `timeout-minutes: 45`. |
 | weekly (schedule and manual) | No own job (V53). On a `schedule` or `workflow_dispatch` run, `test` and `example-ecosystem` run `cargo update` first, and `test` re-extracts `schemas.json` from the current Jira spec and fails on a diff. |
 
