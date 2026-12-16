@@ -24,9 +24,9 @@ autumn-jira = { version = "0.4.0", path = "crates/autumn-jira" }
 autumn-jira-fake = { version = "0.4.0", path = "crates/autumn-jira-fake" }
 # The ecosystem. Keep one version of each in the lock (CI job `deps`).
 san-mateo = "0.2"
-autumn-plugin-san-mateo = "0.5"
-autumn-web = { version = "0.11", default-features = false }
-autumn-harvest = "0.11.0"
+autumn-plugin-san-mateo = "0.6"
+autumn-web = { version = "0.12", default-features = false }
+autumn-harvest = "0.12.0"
 camel-api = "0.72"
 camel-component-api = "0.72"
 camel-core = "0.72"
@@ -79,3 +79,10 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# autumn-plugin-san-mateo 0.6 is not on crates.io yet. Drop this table after
+# it is. The San Mateo crates come from one commit, so the graph has one copy
+# of each.
+[patch.crates-io]
+san-mateo = { git = "https://github.com/autumn-foundation/san-mateo", branch = "claude/project-thread-70ndo9" }
+autumn-plugin-san-mateo = { git = "https://github.com/autumn-foundation/san-mateo", branch = "claude/project-thread-70ndo9" }

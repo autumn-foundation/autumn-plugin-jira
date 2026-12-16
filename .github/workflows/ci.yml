@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: jira
           POSTGRES_PASSWORD: jira
@@ -98,7 +98,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: jira
           POSTGRES_PASSWORD: jira
@@ -141,8 +141,8 @@ jobs:
           toolchain: 1.97.0
       - uses: Swatinem/rust-cache@v2
       # autumn-jira and the fake keep Rust 1.89. camel 0.72 needs Rust 1.96,
-      # so the camel crate needs it too. autumn-web 0.11 and autumn-harvest
-      # 0.11 need Rust 1.97, so the plugin and the harvest crate need it too.
+      # so the camel crate needs it too. autumn-web 0.12 and autumn-harvest
+      # 0.12 need Rust 1.97, so the plugin and the harvest crate need it too.
       # The 1.97 step checks the camel crate.
       - name: MSRV 1.89 (core crates)
         run: cargo xtask msrv-core
@@ -186,7 +186,7 @@ jobs:
     timeout-minutes: 45
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: jira
           POSTGRES_PASSWORD: jira
