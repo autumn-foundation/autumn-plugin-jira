@@ -502,8 +502,8 @@ dependencies = [
 
 [[package]]
 name = "autumn-plugin-san-mateo"
-version = "0.6.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#56fe7f804b023e953601f5b37353bdc054c9335b"
+version = "0.7.0"
+source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-2npuyo#1b303148cd8a3f9342513c6a0753b2f7c25749b0"
 dependencies = [
  "autumn-web",
  "san-mateo",
@@ -2552,7 +2552,8 @@ dependencies = [
 [[package]]
 name = "harvest-camel"
 version = "0.7.0"
-source = "git+https://github.com/autumn-foundation/harvest-camel?rev=becf5f8d6b2934946843d48a32f0e5246f691dba#becf5f8d6b2934946843d48a32f0e5246f691dba"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c200fcf7736c4d4e35afcd36afd9e26d6ed9881898fb6d2e491a0eb45e0eda40"
 dependencies = [
  "async-trait",
  "autumn-harvest",
@@ -4746,8 +4747,8 @@ dependencies = [
 
 [[package]]
 name = "san-mateo"
-version = "0.2.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#56fe7f804b023e953601f5b37353bdc054c9335b"
+version = "0.3.0"
+source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-2npuyo#1b303148cd8a3f9342513c6a0753b2f7c25749b0"
 dependencies = [
  "aes-gcm 0.10.3",
  "async-trait",
@@ -4785,8 +4786,8 @@ dependencies = [
 
 [[package]]
 name = "san-mateo-camel"
-version = "0.2.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#56fe7f804b023e953601f5b37353bdc054c9335b"
+version = "0.3.0"
+source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-2npuyo#1b303148cd8a3f9342513c6a0753b2f7c25749b0"
 dependencies = [
  "async-trait",
  "camel-api",
@@ -4801,8 +4802,8 @@ dependencies = [
 
 [[package]]
 name = "san-mateo-harvest"
-version = "0.6.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#56fe7f804b023e953601f5b37353bdc054c9335b"
+version = "0.7.0"
+source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-2npuyo#1b303148cd8a3f9342513c6a0753b2f7c25749b0"
 dependencies = [
  "autumn-harvest",
  "san-mateo",
