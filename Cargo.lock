@@ -490,7 +490,7 @@ dependencies = [
 [[package]]
 name = "autumn-plugin-san-mateo"
 version = "0.6.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#20dbc57f990bbb187b35c06cd43d762fffde07d3"
+source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#56fe7f804b023e953601f5b37353bdc054c9335b"
 dependencies = [
  "autumn-web",
  "san-mateo",
@@ -4484,7 +4484,7 @@ dependencies = [
 [[package]]
 name = "san-mateo"
 version = "0.2.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#20dbc57f990bbb187b35c06cd43d762fffde07d3"
+source = "git+https://github.com/autumn-foundation/san-mateo?branch=claude%2Fproject-thread-70ndo9#56fe7f804b023e953601f5b37353bdc054c9335b"
 dependencies = [
  "aes-gcm 0.10.3",
  "async-trait",
