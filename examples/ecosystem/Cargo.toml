@@ -31,10 +31,10 @@ autumn-plugin-jira = { path = "../../crates/autumn-plugin-jira", features = ["te
 autumn-jira-harvest = { path = "../../crates/autumn-jira-harvest" }
 autumn-jira-camel = { path = "../../crates/autumn-jira-camel" }
 # The ecosystem. Keep one version of each in the lock (CI job `deps`).
-san-mateo = "0.2"
-autumn-plugin-san-mateo = "0.6"
-san-mateo-harvest = "0.6"
-san-mateo-camel = "0.2"
+san-mateo = "0.3"
+autumn-plugin-san-mateo = "0.7"
+san-mateo-harvest = "0.7"
+san-mateo-camel = "0.3"
 # harvest-camel 0.7 uses camel 0.72 and autumn-harvest 0.12.
 harvest-camel = "0.7.0"
 # The macros expand to `::autumn_harvest::...`. Do not rename this dependency.
@@ -93,13 +93,3 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
-
-# harvest-camel 0.7 and the San Mateo 0.6 crates are not on crates.io yet.
-# Drop this table after they are. The San Mateo crates come from one commit,
-# so the graph has one copy of each.
-[patch.crates-io]
-harvest-camel = { git = "https://github.com/autumn-foundation/harvest-camel", rev = "becf5f8d6b2934946843d48a32f0e5246f691dba" }
-san-mateo = { git = "https://github.com/autumn-foundation/san-mateo", branch = "claude/project-thread-70ndo9" }
-san-mateo-camel = { git = "https://github.com/autumn-foundation/san-mateo", branch = "claude/project-thread-70ndo9" }
-autumn-plugin-san-mateo = { git = "https://github.com/autumn-foundation/san-mateo", branch = "claude/project-thread-70ndo9" }
-san-mateo-harvest = { git = "https://github.com/autumn-foundation/san-mateo", branch = "claude/project-thread-70ndo9" }
