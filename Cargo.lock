@@ -490,7 +490,8 @@ dependencies = [
 [[package]]
 name = "autumn-plugin-san-mateo"
 version = "0.7.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?rev=91490c10c64dba5f7106702bee9e1188bcf04273#91490c10c64dba5f7106702bee9e1188bcf04273"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d4572cf4d984cc50e1b478f351716f114fc6dae336b80181c5995fd7aa0e5ee"
 dependencies = [
  "autumn-web",
  "san-mateo",
@@ -4472,7 +4473,8 @@ dependencies = [
 [[package]]
 name = "san-mateo"
 version = "0.3.0"
-source = "git+https://github.com/autumn-foundation/san-mateo?rev=91490c10c64dba5f7106702bee9e1188bcf04273#91490c10c64dba5f7106702bee9e1188bcf04273"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f932eafc61605425838609451f2c9e243d14285b97f822853983c07f025787f1"
 dependencies = [
  "aes-gcm 0.10.3",
  "async-trait",
